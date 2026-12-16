@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Gehirn-Kreis -->
+    <path android:fillColor="#FF7CFF6B"
+        android:pathData="M54,30a24,24 0,1 0,0.01 0z" />
+    <path android:fillColor="#FF0E0F13"
+        android:pathData="M54,36a18,18 0,1 0,0.01 0z" />
+    <!-- Durchgestrichen -->
+    <path android:fillColor="#FF7CFF6B"
+        android:pathData="M38.5,66.3l27.8,-27.8 3.2,3.2 -27.8,27.8z" />
+</vector>
