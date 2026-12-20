@@ -26,11 +26,6 @@ class ReelsBlockerService : AccessibilityService() {
             "clips_viewer_view_pager", "clips_viewer_container", "clips_video_container", "root_clips_layout"
         ).map { "$IG:id/$it" }
 
-        private val DANGER = listOf(
-            "deinstallieren", "uninstall", "stopp erzwingen", "beenden erzwingen", "force stop",
-            "deaktivieren", "deactivate", "ausschalten", "turn off", "trennen", "disconnect",
-            "vergessen", "forget", "löschen", "delete", "entfernen", "remove"
-        )
 
         @Volatile var connected = false
     }
@@ -68,14 +63,6 @@ class ReelsBlockerService : AccessibilityService() {
                     block(home = false, "$what geblockt", "Kein Brainrot. Hol dir dein Dopamin im echten Leben.")
                 }
             }
-
-            pkg.contains("settings") || pkg.contains("packageinstaller") ||
-                pkg.contains("securitypermission") || pkg == "com.android.systemui" -> {
-                if (Prefs.selfProtectActive(this) && !Prefs.isUnlockWindow(this) && isDangerous(pkg)) {
-                    block(home = false, "Selbstschutz aktiv",
-                        "Zum Ausschalten in BrainrotBlock eine Abschalt-Anfrage stellen und die Wartezeit abwarten.", count = false)
-                }
-            }
         }
     }
 
@@ -97,23 +84,6 @@ class ReelsBlockerService : AccessibilityService() {
         return false
     }
 
-    /** Bildschirm zeigt BrainrotBlock + einen Schalter/Abschalt-Button -> zurück. */
-    private fun isDangerous(pkg: String): Boolean {
-        val root = rootOf(pkg) ?: return false
-        val named = try { root.findAccessibilityNodeInfosByText("BrainrotBlock") } catch (_: Exception) { null }
-        if (named.isNullOrEmpty()) return false
-        var hasSwitch = false
-        val texts = StringBuilder()
-        walk(root) { n ->
-            n.text?.let { texts.append(it).append(' ') }
-            n.contentDescription?.let { texts.append(it).append(' ') }
-            if (n.className?.toString()?.contains("Switch") == true) hasSwitch = true
-        }
-        val t = texts.toString().lowercase()
-        if (DANGER.any { t.contains(it) }) return true
-        // Schalter (z. B. Bedienungshilfen-Toggle) nur in den Einstellungen, nicht in den Schnelleinstellungen
-        return hasSwitch && pkg != "com.android.systemui"
-    }
 
     private fun collectIds(pkg: String) {
         val root = rootOf(pkg) ?: return

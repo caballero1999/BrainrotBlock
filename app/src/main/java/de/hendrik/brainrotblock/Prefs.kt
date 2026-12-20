@@ -39,8 +39,6 @@ object Prefs {
     /** Ist eine Funktion gerade wirklich aktiv? (Hauptschalter AN + Funktion AN) */
     fun active(c: Context, key: String): Boolean = get(c, MASTER) && get(c, key)
 
-    /** Selbstschutz greift nur, wenn Hauptschalter, Reibung UND Selbstschutz an sind. */
-    fun selfProtectActive(c: Context): Boolean = get(c, MASTER) && get(c, FRICTION) && get(c, SELF)
 
     fun waitMinutes(c: Context): Int = sp(c).getInt(WAIT, 1)
     fun setWaitMinutes(c: Context, m: Int) = sp(c).edit().putInt(WAIT, m).apply()
@@ -80,7 +78,7 @@ object Prefs {
         key == REELS -> "Reels- & Shorts-Blocker ausschalten"
         key == TIKTOK -> "TikTok-Sperre aufheben"
         key == PORN -> "Porn-Free-Modus ausschalten"
-        key == SELF -> "Selbstschutz & Deinstallationsschutz ausschalten"
+        key == SELF -> "Deinstallationsschutz ausschalten"
         key == MASTER -> "Kompletten Schutz ausschalten"
         key == FRICTION -> "Reibung ausschalten (danach geht alles sofort aus)"
         key.startsWith("wait:") -> "Wartezeit auf ${waitLabel(key.removePrefix("wait:").toInt())} verkürzen"

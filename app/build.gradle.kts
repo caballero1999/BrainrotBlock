@@ -11,8 +11,8 @@ android {
         applicationId = "de.hendrik.brainrotblock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
     }
 
     // Optional fester Schlüssel aus GitHub-Secrets (KEYSTORE_PASSWORD), damit Updates

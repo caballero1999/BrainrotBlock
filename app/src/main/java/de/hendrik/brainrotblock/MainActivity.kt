@@ -157,9 +157,6 @@ class MainActivity : Activity() {
         if (frictionOn) {
             fr.addView(ui.accent("Wartezeit: ${Prefs.waitLabel(Prefs.waitMinutes(this))}"))
             fr.addView(ui.button("Wartezeit ändern", primary = false) { chooseWait() })
-            fr.addView(ui.toggle("Selbstschutz",
-                "Blockt Einstellungs-Seiten, auf denen BrainrotBlock abgeschaltet oder gelöscht werden könnte.",
-                Prefs.get(this, Prefs.SELF)) { onToggle(Prefs.SELF, it) })
             if (adminActive()) fr.addView(ui.accent("Deinstallationsschutz aktiv"))
             else fr.addView(ui.button("Deinstallationsschutz aktivieren", primary = false) { enableAdmin() })
         } else if (adminActive()) {
@@ -295,7 +292,7 @@ class MainActivity : Activity() {
             .setTitle("Bedienungshilfen-Zugriff")
             .setMessage("BrainrotBlock nutzt die Bedienungshilfen-Schnittstelle (AccessibilityService), um zu erkennen, " +
                 "wann in Instagram Reels, in YouTube Shorts oder TikTok geöffnet werden, und schließt sie dann.\n\n" +
-                "Mit Selbstschutz erkennt der Dienst außerdem Einstellungs-Seiten, auf denen BrainrotBlock abgeschaltet werden könnte.\n\n" +
+                "Der Dienst ist NUR in Instagram, YouTube und TikTok aktiv – überall sonst sieht er nichts.\n\n" +
                 "Es werden keine Inhalte gespeichert oder gesendet. Alles bleibt auf deinem Handy.")
             .setPositiveButton("Zustimmen & einrichten") { _, _ ->
                 Toast.makeText(this, "„Heruntergeladene Apps“ → BrainrotBlock → einschalten", Toast.LENGTH_LONG).show()

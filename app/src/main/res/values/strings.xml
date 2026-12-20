@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BrainrotBlock</string>
-    <string name="accessibility_description">BrainrotBlock erkennt, wann in Instagram Reels oder in YouTube Shorts geöffnet werden (und optional TikTok), und schließt sie sofort. Mit aktivem Selbstschutz verhindert der Dienst außerdem, dass BrainrotBlock in den Einstellungen spontan abgeschaltet wird. Es werden keine Daten gesammelt oder gesendet – alles bleibt auf deinem Handy.</string>
+    <string name="accessibility_description">BrainrotBlock erkennt in Instagram Reels und in YouTube Shorts (optional TikTok) und schließt sie sofort. Der Dienst ist nur in diesen Apps aktiv. Es werden keine Daten gesammelt oder gesendet – alles bleibt auf deinem Handy.</string>
     <string name="admin_description">Deinstallationsschutz: BrainrotBlock kann nicht spontan gelöscht werden. Zum Entfernen in der App eine Abschalt-Anfrage stellen und die Wartezeit abwarten.</string>
 </resources>
