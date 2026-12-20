@@ -11,15 +11,31 @@ android {
         applicationId = "de.hendrik.brainrotblock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
+    }
+
+    // Optional fester Schlüssel aus GitHub-Secrets (KEYSTORE_PASSWORD), damit Updates
+    // über die alte Version installiert werden können. Ohne Secret: normaler Debug-Schlüssel.
+    val ks = file("brainrot.keystore")
+    val ksPass = System.getenv("KEYSTORE_PASSWORD")
+    signingConfigs {
+        if (ks.exists() && ksPass != null) {
+            create("brainrot") {
+                storeFile = ks
+                storePassword = ksPass
+                keyAlias = "brainrot"
+                keyPassword = ksPass
+            }
+        }
     }
 
     buildTypes {
+        val cfg = signingConfigs.findByName("brainrot") ?: signingConfigs.getByName("debug")
+        getByName("debug") { signingConfig = cfg }
         release {
             isMinifyEnabled = false
-            // Für den Eigengebrauch mit dem Debug-Schlüssel signieren
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = cfg
         }
     }
     compileOptions {

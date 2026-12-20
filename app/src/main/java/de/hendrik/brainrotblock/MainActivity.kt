@@ -94,6 +94,22 @@ class MainActivity : Activity() {
             "${Prefs.count(this, Prefs.COUNT_SITES)} Porno-Anfragen\n" +
             "Insgesamt: ${Prefs.total(this, Prefs.COUNT_REELS)} · ${Prefs.total(this, Prefs.COUNT_SITES)}"))
 
+        // ---- Hauptschalter ----
+        val masterOn = Prefs.get(this, Prefs.MASTER)
+        val mc = ui.card(if (masterOn) Ui.ACCENT else Ui.WARN)
+        mc.addView(ui.heading(if (masterOn) "🟢 Schutz ist AN" else "⏸️ Schutz ist AUS"))
+        mc.addView(ui.body(
+            if (masterOn) "Alle eingeschalteten Funktionen unten sind aktiv."
+            else "Gerade wird nichts geblockt. Deine Einstellungen bleiben gespeichert."))
+        if (masterOn) {
+            mc.addView(ui.button(
+                if (Prefs.get(this, Prefs.FRICTION)) "Schutz ausschalten (mit Wartezeit)" else "Schutz AUSSCHALTEN",
+                primary = false) { onToggle(Prefs.MASTER, false) })
+        } else {
+            mc.addView(ui.button("Schutz EINSCHALTEN") { onToggle(Prefs.MASTER, true) })
+        }
+        root.addView(mc)
+
         renderPending(root)
 
         // ---- Reels & Shorts ----
@@ -132,16 +148,23 @@ class MainActivity : Activity() {
 
         // ---- Reibung ----
         val fr = ui.card()
-        fr.addView(ui.heading("⏳ Reibung"))
-        fr.addView(ui.body("Einschalten geht sofort. Ausschalten nur mit Abschalt-Anfrage: Wartezeit abwarten, dann den Satz " +
-            "„${Prefs.CONFIRM_PHRASE}“ tippen. So verpufft der Impuls."))
-        fr.addView(ui.accent("Wartezeit: ${Prefs.waitLabel(Prefs.waitMinutes(this))}"))
-        fr.addView(ui.button("Wartezeit ändern", primary = false) { chooseWait() })
-        fr.addView(ui.toggle("Selbstschutz",
-            "Blockt Einstellungs-Seiten, auf denen BrainrotBlock abgeschaltet oder gelöscht werden könnte. Erst nach dem Testen einschalten!",
-            Prefs.get(this, Prefs.SELF)) { onToggle(Prefs.SELF, it) })
-        if (adminActive()) fr.addView(ui.accent("Deinstallationsschutz aktiv"))
-        else fr.addView(ui.button("Deinstallationsschutz aktivieren", primary = false) { enableAdmin() })
+        fr.addView(ui.heading("⏳ Reibung (optional)"))
+        val frictionOn = Prefs.get(this, Prefs.FRICTION)
+        fr.addView(ui.body(
+            if (frictionOn) "Ausschalten geht nur mit Abschalt-Anfrage: Wartezeit abwarten, dann „${Prefs.CONFIRM_PHRASE}“ tippen."
+            else "Aus: Du kannst alles jederzeit sofort ausschalten. Wenn du dir selbst nicht traust, schalte die Reibung an."))
+        fr.addView(ui.toggle("Reibung beim Ausschalten", "", frictionOn) { onToggle(Prefs.FRICTION, it) })
+        if (frictionOn) {
+            fr.addView(ui.accent("Wartezeit: ${Prefs.waitLabel(Prefs.waitMinutes(this))}"))
+            fr.addView(ui.button("Wartezeit ändern", primary = false) { chooseWait() })
+            fr.addView(ui.toggle("Selbstschutz",
+                "Blockt Einstellungs-Seiten, auf denen BrainrotBlock abgeschaltet oder gelöscht werden könnte.",
+                Prefs.get(this, Prefs.SELF)) { onToggle(Prefs.SELF, it) })
+            if (adminActive()) fr.addView(ui.accent("Deinstallationsschutz aktiv"))
+            else fr.addView(ui.button("Deinstallationsschutz aktivieren", primary = false) { enableAdmin() })
+        } else if (adminActive()) {
+            fr.addView(ui.button("Deinstallationsschutz entfernen", primary = false) { Prefs.removeAdmin(this); render() })
+        }
         root.addView(fr)
 
         // ---- Akku (Realme!) ----
@@ -215,16 +238,27 @@ class MainActivity : Activity() {
                 val i = VpnService.prepare(this)
                 if (i != null) { startActivityForResult(i, REQ_VPN); render(); return }
                 Prefs.set(this, Prefs.PORN, true)
-                DnsVpnService.start(this)
+                if (Prefs.get(this, Prefs.MASTER)) DnsVpnService.start(this)
                 handler.postDelayed({ render() }, 800)
             } else {
                 Prefs.set(this, key, true)
+                if (key == Prefs.MASTER) {
+                    DnsVpnService.healIfNeeded(this)
+                    handler.postDelayed({ render() }, 800)
+                }
             }
             if (Prefs.pending(this)?.key == key) Prefs.clearPending(this)
             render()
             return
         }
-        // Ausschalten -> Reibung
+        // Ohne Reibung: sofort aus
+        if (!Prefs.get(this, Prefs.FRICTION)) {
+            Prefs.applyPending(this, key)
+            Toast.makeText(this, "Ausgeschaltet.", Toast.LENGTH_SHORT).show()
+            render()
+            return
+        }
+        // Mit Reibung -> Abschalt-Anfrage
         render() // Schalter springt zurück auf "an"
         askOff(key)
     }
@@ -295,7 +329,7 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_VPN && resultCode == RESULT_OK) {
             Prefs.set(this, Prefs.PORN, true)
-            DnsVpnService.start(this)
+            if (Prefs.get(this, Prefs.MASTER)) DnsVpnService.start(this)
             handler.postDelayed({ render() }, 800)
         }
     }

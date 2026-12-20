@@ -43,7 +43,7 @@ class DnsVpnService : VpnService() {
 
         /** Startet neu, wenn Porn-Free an sein sollte, aber nicht läuft (z. B. nach "Trennen"). */
         fun healIfNeeded(c: Context) {
-            if (Prefs.get(c, Prefs.PORN) && !running && prepare(c) == null) start(c)
+            if (Prefs.active(c, Prefs.PORN) && !running && prepare(c) == null) start(c)
         }
     }
 
@@ -170,9 +170,14 @@ class DnsVpnService : VpnService() {
 
     override fun onRevoke() {
         shutdown()
-        if (Prefs.get(this, Prefs.PORN)) {
-            Notifs.alert(this, "Porn-Free wurde getrennt",
-                "Der Schutz startet automatisch neu. Zum Ausschalten bitte eine Abschalt-Anfrage in BrainrotBlock stellen.")
+        if (Prefs.active(this, Prefs.PORN)) {
+            if (Prefs.get(this, Prefs.FRICTION)) {
+                Notifs.alert(this, "Porn-Free wurde getrennt",
+                    "Der Schutz startet automatisch neu. Zum Ausschalten bitte eine Abschalt-Anfrage in BrainrotBlock stellen.")
+            } else {
+                // Ohne Reibung: Trennen in den Einstellungen = bewusst ausgeschaltet
+                Prefs.set(this, Prefs.PORN, false)
+            }
         }
         stopSelf()
     }

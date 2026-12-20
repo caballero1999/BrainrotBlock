@@ -51,6 +51,7 @@ class ReelsBlockerService : AccessibilityService() {
         val now = SystemClock.uptimeMillis()
 
         if (now - lastHeal > 30_000) { lastHeal = now; DnsVpnService.healIfNeeded(this) }
+        if (!Prefs.get(this, Prefs.MASTER)) return   // Hauptschalter AUS -> nichts blocken
         if (now - lastBlock < 1200) return
         val stateChange = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (!stateChange && now - lastCheck < 300) return
@@ -70,7 +71,7 @@ class ReelsBlockerService : AccessibilityService() {
 
             pkg.contains("settings") || pkg.contains("packageinstaller") ||
                 pkg.contains("securitypermission") || pkg == "com.android.systemui" -> {
-                if (Prefs.get(this, Prefs.SELF) && !Prefs.isUnlockWindow(this) && isDangerous(pkg)) {
+                if (Prefs.selfProtectActive(this) && !Prefs.isUnlockWindow(this) && isDangerous(pkg)) {
                     block(home = false, "Selbstschutz aktiv",
                         "Zum Ausschalten in BrainrotBlock eine Abschalt-Anfrage stellen und die Wartezeit abwarten.", count = false)
                 }
@@ -78,8 +79,16 @@ class ReelsBlockerService : AccessibilityService() {
         }
     }
 
+    /** Aktives Fenster – aber nur, wenn es wirklich zur Ereignis-App gehört (nie BrainrotBlock selbst). */
+    private fun rootOf(pkg: String): AccessibilityNodeInfo? {
+        val root = rootInActiveWindow ?: return null
+        val rp = root.packageName?.toString() ?: return null
+        if (rp == packageName || rp != pkg) return null
+        return root
+    }
+
     private fun isReels(pkg: String): Boolean {
-        val root = rootInActiveWindow ?: return false
+        val root = rootOf(pkg) ?: return false
         val ids = if (pkg == YT) YT_IDS else IG_IDS
         for (id in ids) {
             val nodes = try { root.findAccessibilityNodeInfosByViewId(id) } catch (_: Exception) { null } ?: continue
@@ -90,7 +99,7 @@ class ReelsBlockerService : AccessibilityService() {
 
     /** Bildschirm zeigt BrainrotBlock + einen Schalter/Abschalt-Button -> zurück. */
     private fun isDangerous(pkg: String): Boolean {
-        val root = rootInActiveWindow ?: return false
+        val root = rootOf(pkg) ?: return false
         val named = try { root.findAccessibilityNodeInfosByText("BrainrotBlock") } catch (_: Exception) { null }
         if (named.isNullOrEmpty()) return false
         var hasSwitch = false
@@ -107,7 +116,7 @@ class ReelsBlockerService : AccessibilityService() {
     }
 
     private fun collectIds(pkg: String) {
-        val root = rootInActiveWindow ?: return
+        val root = rootOf(pkg) ?: return
         val ids = LinkedHashSet<String>()
         walk(root) { n -> n.viewIdResourceName?.let { ids.add(it) } }
         if (ids.isNotEmpty()) Prefs.addDiagIds(this, pkg, ids)

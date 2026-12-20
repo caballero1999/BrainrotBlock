@@ -14,6 +14,10 @@ object Prefs {
     const val PORN = "porn"
     const val SELF = "selfprotect"
     const val DIAG = "diag"
+    /** Hauptschalter: AUS = alles pausiert, sofort. */
+    const val MASTER = "master"
+    /** Reibung an = Ausschalten nur mit Wartezeit. Standard: aus. */
+    const val FRICTION = "friction"
     private const val WAIT = "wait_min"
     private const val PENDING_KEY = "pending_key"
     private const val PENDING_READY = "pending_ready"
@@ -27,10 +31,16 @@ object Prefs {
     fun sp(c: Context): SharedPreferences =
         c.applicationContext.getSharedPreferences("brainrot", Context.MODE_PRIVATE)
 
-    private fun default(key: String) = key == REELS
+    private fun default(key: String) = key == REELS || key == MASTER
 
     fun get(c: Context, key: String): Boolean = sp(c).getBoolean(key, default(key))
     fun set(c: Context, key: String, v: Boolean) = sp(c).edit().putBoolean(key, v).apply()
+
+    /** Ist eine Funktion gerade wirklich aktiv? (Hauptschalter AN + Funktion AN) */
+    fun active(c: Context, key: String): Boolean = get(c, MASTER) && get(c, key)
+
+    /** Selbstschutz greift nur, wenn Hauptschalter, Reibung UND Selbstschutz an sind. */
+    fun selfProtectActive(c: Context): Boolean = get(c, MASTER) && get(c, FRICTION) && get(c, SELF)
 
     fun waitMinutes(c: Context): Int = sp(c).getInt(WAIT, 1)
     fun setWaitMinutes(c: Context, m: Int) = sp(c).edit().putInt(WAIT, m).apply()
@@ -71,6 +81,8 @@ object Prefs {
         key == TIKTOK -> "TikTok-Sperre aufheben"
         key == PORN -> "Porn-Free-Modus ausschalten"
         key == SELF -> "Selbstschutz & Deinstallationsschutz ausschalten"
+        key == MASTER -> "Kompletten Schutz ausschalten"
+        key == FRICTION -> "Reibung ausschalten (danach geht alles sofort aus)"
         key.startsWith("wait:") -> "Wartezeit auf ${waitLabel(key.removePrefix("wait:").toInt())} verkürzen"
         else -> key
     }
@@ -78,16 +90,19 @@ object Prefs {
     fun applyPending(c: Context, key: String) {
         when {
             key == PORN -> { set(c, PORN, false); DnsVpnService.stop(c) }
-            key == SELF -> {
-                set(c, SELF, false)
-                val dpm = c.getSystemService(DevicePolicyManager::class.java)
-                val cn = ComponentName(c, AdminReceiver::class.java)
-                if (dpm.isAdminActive(cn)) dpm.removeActiveAdmin(cn)
-            }
+            key == MASTER -> { set(c, MASTER, false); DnsVpnService.stop(c) }
+            key == SELF -> { set(c, SELF, false); removeAdmin(c) }
+            key == FRICTION -> { set(c, FRICTION, false); set(c, SELF, false); removeAdmin(c) }
             key.startsWith("wait:") -> setWaitMinutes(c, key.removePrefix("wait:").toInt())
             else -> set(c, key, false)
         }
         clearPending(c)
+    }
+
+    fun removeAdmin(c: Context) {
+        val dpm = c.getSystemService(DevicePolicyManager::class.java)
+        val cn = ComponentName(c, AdminReceiver::class.java)
+        if (dpm.isAdminActive(cn)) dpm.removeActiveAdmin(cn)
     }
 
     // ---------- Tageszähler ----------
